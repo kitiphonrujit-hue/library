@@ -9,7 +9,7 @@ body {
 }
 .wrap { max-width: 1000px; margin: 0 auto; padding: 12px; }
 
-/* ===== แถบบนสุด: ซ้ายเมนู / กลางชื่อเว็บ / ขวาโปรไฟล์ ===== */
+/* ===== แถบบนสุด ===== */
 .topbar {
   position: sticky; top: 0; z-index: 30;
   background: #2b1a12;
