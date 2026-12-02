@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ห้องสมุดวิทยลัยเทคนิคอำนาจเจริญ</title>
+  <title>ห้องสมุดของเรา</title>
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -13,7 +13,7 @@
       <div class="bar-left">
         <button id="menuBtn" class="menu-btn" onclick="toggleMenu()">☰ เมนู</button>
       </div>
-      <div class="brand" onclick="goHome()">📚 ห้องสมุดวิทยาลัยเทคนิคอำนาจเจริญ </div>
+      <div class="brand" onclick="goHome()">📚 ห้องสมุดของเรา</div>
       <div id="authArea" class="bar-right"></div>
     </div>
     <div id="mega" class="mega"></div>
@@ -79,8 +79,10 @@
     <div class="modal">
       <h2 id="authTitle">เข้าสู่ระบบ</h2>
       <input id="aName" placeholder="ชื่อ-นามสกุล">
-      <input id="aUser" placeholder="ชื่อผู้ใช้ (username)" autocapitalize="none">
-      <input id="aPass" type="password" placeholder="รหัสผ่าน">
+      <input id="aUser" placeholder="ชื่อผู้ใช้ (username)" autocapitalize="none" autocomplete="off">
+      <input id="aPass" type="password" placeholder="รหัสผ่าน" autocapitalize="none" autocomplete="off">
+      <input id="aPass2" type="password" placeholder="ยืนยันรหัสผ่านอีกครั้ง" autocapitalize="none" autocomplete="off">
+      <label><input type="checkbox" id="showPass" style="width:auto" onchange="togglePass()"> แสดงรหัสผ่าน</label>
       <button id="authSubmit" onclick="submitAuth()">ตกลง</button>
       <button class="danger" onclick="closeAuth()">ยกเลิก</button>
       <p class="switch"><a href="#" id="authSwitch" onclick="toggleAuth();return false;"></a></p>
