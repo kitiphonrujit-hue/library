@@ -115,18 +115,17 @@ function toggleAuth() { authMode = authMode === 'login' ? 'register' : 'login'; 
 function updateAuthModal() {
   const reg = authMode === 'register';
   $('authTitle').textContent = reg ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
-
   $('aPass2').style.display = reg ? 'block' : 'none';
   $('authSubmit').textContent = reg ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
   $('authSwitch').textContent = reg ? 'มีบัญชีแล้ว? เข้าสู่ระบบ' : 'ยังไม่มีบัญชี? สมัครสมาชิก';
 }
 
 async function submitAuth() {
-  const name = $('aName').value.trim();                       
-  const username = $('aUser').value.trim().toLowerCase();     
-  const pass = $('aPass').value;                             
+  const username = $('aUser').value.trim().toLowerCase();
+  const name = username;
+  const pass = $('aPass').value;
+  const reg = authMode === 'register';
   if (reg) {
-    if (!name) return alert('กรุณาใส่ชื่อ-นามสกุล');
     if (username.length < 3) return alert('ชื่อผู้ใช้ต้องมีอย่างน้อย 3 ตัวอักษร');
     if (pass.length < 4) return alert('รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร');
     if (pass !== $('aPass2').value) return alert('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
