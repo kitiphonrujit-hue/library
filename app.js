@@ -99,7 +99,7 @@ async function refresh() {
 function openAuth(mode) {
   closeMega();
   authMode = mode;
-  ['aName', 'aUser', 'aPass', 'aPass2'].forEach(i => $(i).value = '');
+  ['aUser', 'aPass', 'aPass2'].forEach(i => $(i).value = '');
   $('showPass').checked = false;
   togglePass();
   updateAuthModal();
@@ -198,7 +198,7 @@ function buildMenu() {
     { name: 'จันทร์ - ศุกร์ 08:30 - 16:30 น.' },
     { name: 'เสาร์ - อาทิตย์ ปิดทำการ' } ] });
   items.push({ name: '📞 ติดต่อเรา', children: [
-    { name: 'โทร 0X-XXXX-XXXX' },
+    { name: 'โทร 01-000-0000' },
     { name: 'อีเมล library@example.com' } ] });
 
   if (isAdmin()) {
