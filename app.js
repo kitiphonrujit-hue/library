@@ -115,17 +115,16 @@ function toggleAuth() { authMode = authMode === 'login' ? 'register' : 'login'; 
 function updateAuthModal() {
   const reg = authMode === 'register';
   $('authTitle').textContent = reg ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
-  $('aName').style.display = reg ? 'block' : 'none';
+
   $('aPass2').style.display = reg ? 'block' : 'none';
   $('authSubmit').textContent = reg ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
   $('authSwitch').textContent = reg ? 'มีบัญชีแล้ว? เข้าสู่ระบบ' : 'ยังไม่มีบัญชี? สมัครสมาชิก';
 }
 
 async function submitAuth() {
-  const name = $('aName').value.trim();
-  const username = $('aUser').value.trim().toLowerCase();
-  const pass = $('aPass').value;
-  const reg = authMode === 'register';
+  const name = $('aName').value.trim();                       
+  const username = $('aUser').value.trim().toLowerCase();     
+  const pass = $('aPass').value;                             
   if (reg) {
     if (!name) return alert('กรุณาใส่ชื่อ-นามสกุล');
     if (username.length < 3) return alert('ชื่อผู้ใช้ต้องมีอย่างน้อย 3 ตัวอักษร');
