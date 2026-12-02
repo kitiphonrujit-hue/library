@@ -95,13 +95,20 @@ async function refresh() {
   renderAll();
 }
 
-// ===== ล็อกอิน =====
+// ===== ล็อกอิน / สมัครสมาชิก =====
 function openAuth(mode) {
   closeMega();
   authMode = mode;
-  ['aName', 'aUser', 'aPass'].forEach(i => $(i).value = '');
+  ['aName', 'aUser', 'aPass', 'aPass2'].forEach(i => $(i).value = '');
+  $('showPass').checked = false;
+  togglePass();
   updateAuthModal();
   $('authModal').classList.add('show');
+}
+function togglePass() {
+  const t = $('showPass').checked ? 'text' : 'password';
+  $('aPass').type = t;
+  $('aPass2').type = t;
 }
 function closeAuth() { $('authModal').classList.remove('show'); }
 function toggleAuth() { authMode = authMode === 'login' ? 'register' : 'login'; updateAuthModal(); }
@@ -109,6 +116,7 @@ function updateAuthModal() {
   const reg = authMode === 'register';
   $('authTitle').textContent = reg ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
   $('aName').style.display = reg ? 'block' : 'none';
+  $('aPass2').style.display = reg ? 'block' : 'none';
   $('authSubmit').textContent = reg ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
   $('authSwitch').textContent = reg ? 'มีบัญชีแล้ว? เข้าสู่ระบบ' : 'ยังไม่มีบัญชี? สมัครสมาชิก';
 }
@@ -122,6 +130,7 @@ async function submitAuth() {
     if (!name) return alert('กรุณาใส่ชื่อ-นามสกุล');
     if (username.length < 3) return alert('ชื่อผู้ใช้ต้องมีอย่างน้อย 3 ตัวอักษร');
     if (pass.length < 4) return alert('รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร');
+    if (pass !== $('aPass2').value) return alert('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
   } else if (!username || !pass) {
     return alert('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน');
   }
