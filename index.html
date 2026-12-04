@@ -74,17 +74,15 @@
     </div>
   </main>
 
-  <!-- ล็อกอิน / สมัครสมาชิก -->
+  <!-- เข้าสู่ระบบ -->
   <div id="authModal" class="modal-bg" onclick="if(event.target===this)closeAuth()">
     <div class="modal">
       <h2 id="authTitle">เข้าสู่ระบบ</h2>
       <input id="aUser" placeholder="ชื่อผู้ใช้ (username)" autocapitalize="none" autocomplete="off">
       <input id="aPass" type="password" placeholder="รหัสผ่าน" autocapitalize="none" autocomplete="off">
-      <input id="aPass2" type="password" placeholder="ยืนยันรหัสผ่านอีกครั้ง" autocapitalize="none" autocomplete="off">
       <label><input type="checkbox" id="showPass" style="width:auto" onchange="togglePass()"> แสดงรหัสผ่าน</label>
-      <button id="authSubmit" onclick="submitAuth()">ตกลง</button>
+      <button id="authSubmit" onclick="submitAuth()">เข้าสู่ระบบ</button>
       <button class="danger" onclick="closeAuth()">ยกเลิก</button>
-      <p class="switch"><a href="#" id="authSwitch" onclick="toggleAuth();return false;"></a></p>
     </div>
   </div>
 
