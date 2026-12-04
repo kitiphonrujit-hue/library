@@ -24,7 +24,6 @@ let view = 'main';          // main | profile | admin
 let adminTab = 'loans';     // loans | books | users
 let showReturned = false;
 let selCat = 'all', selSub = 'all';
-let authMode = 'login';
 let menuOpen = false, activeItem = 0;
 
 const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -95,47 +94,27 @@ async function refresh() {
   renderAll();
 }
 
-// ===== ล็อกอิน / สมัครสมาชิก =====
-function openAuth(mode) {
+// ===== เข้าสู่ระบบ (สำหรับแอดมิน) =====
+function openAuth() {
   closeMega();
-  authMode = mode;
-  ['aUser', 'aPass', 'aPass2'].forEach(i => $(i).value = '');
+  ['aUser', 'aPass'].forEach(i => $(i).value = '');
   $('showPass').checked = false;
   togglePass();
-  updateAuthModal();
   $('authModal').classList.add('show');
 }
 function togglePass() {
-  const t = $('showPass').checked ? 'text' : 'password';
-  $('aPass').type = t;
-  $('aPass2').type = t;
+  $('aPass').type = $('showPass').checked ? 'text' : 'password';
 }
 function closeAuth() { $('authModal').classList.remove('show'); }
-function toggleAuth() { authMode = authMode === 'login' ? 'register' : 'login'; updateAuthModal(); }
-function updateAuthModal() {
-  const reg = authMode === 'register';
-  $('authTitle').textContent = reg ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
-  $('aPass2').style.display = reg ? 'block' : 'none';
-  $('authSubmit').textContent = reg ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
-  $('authSwitch').textContent = reg ? 'มีบัญชีแล้ว? เข้าสู่ระบบ' : 'ยังไม่มีบัญชี? สมัครสมาชิก';
-}
 
 async function submitAuth() {
   const username = $('aUser').value.trim().toLowerCase();
-  const name = username;
   const pass = $('aPass').value;
-  const reg = authMode === 'register';
-  if (reg) {
-    if (username.length < 3) return alert('ชื่อผู้ใช้ต้องมีอย่างน้อย 3 ตัวอักษร');
-    if (pass.length < 4) return alert('รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร');
-    if (pass !== $('aPass2').value) return alert('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
-  } else if (!username || !pass) {
-    return alert('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน');
-  }
+  if (!username || !pass) return alert('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน');
   const passHash = hash(pass);
   setBusy(true);
   try {
-    const r = await api(reg ? 'register' : 'login', { name, username, passHash });
+    const r = await api('login', { username, passHash });
     session = { username: r.user.username, passHash };
     localStorage.setItem('session', JSON.stringify(session));
     closeAuth();
@@ -157,7 +136,7 @@ function logout() {
 
 // ===== ยืม-คืน =====
 function borrowBook(id) {
-  if (!me) { alert('กรุณาเข้าสู่ระบบก่อนยืมหนังสือ'); return openAuth('login'); }
+  if (!me) { alert('กรุณาเข้าสู่ระบบก่อนยืมหนังสือ'); return openAuth(); }
   act(() => api('borrow', { bookId: id }),
       () => alert('ยืมสำเร็จ กำหนดคืนภายใน ' + LOAN_DAYS + ' วัน'));
 }
@@ -246,7 +225,7 @@ function goHome() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function goProfile() {
-  if (!me) { alert('กรุณาเข้าสู่ระบบก่อน'); return openAuth('login'); }
+  if (!me) { alert('กรุณาเข้าสู่ระบบก่อน'); return openAuth(); }
   closeMega(); setView('profile'); window.scrollTo({ top: 0 });
 }
 function goAdmin() {
@@ -312,8 +291,7 @@ function renderAuth() {
     ? `<button class="profile-btn" onclick="goProfile()">
          <span class="avatar-sm">${esc(initial(me.name))}</span>
          <span class="pname">${esc(me.name)}</span></button>`
-    : `<button class="outline" onclick="openAuth('login')">เข้าสู่ระบบ</button>
-       <button onclick="openAuth('register')">สมัครสมาชิก</button>`;
+    : `<button class="outline" onclick="openAuth()">เข้าสู่ระบบ</button>`;
 }
 
 function catLabel(b) {
@@ -527,4 +505,4 @@ renderAll();
 setBusy(true);
 refresh()
   .catch(e => alert('โหลดข้อมูลไม่สำเร็จ: ' + e.message))
-  .finally(() => setBusy(false));
+  .finally(() => setBusy(false));อ
