@@ -1,109 +1,190 @@
-<!DOCTYPE html>
-<html lang="th">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ห้องสมุดของเรา</title>
-  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <header id="topbar" class="topbar">
-    <div class="bar">
-      <div class="bar-left">
-        <button id="menuBtn" class="menu-btn" onclick="toggleMenu()">☰ เมนู</button>
-      </div>
-      <div class="brand" onclick="goHome()">📚 ห้องสมุดของเรา</div>
-      <div id="authArea" class="bar-right"></div>
-    </div>
-    <div id="mega" class="mega"></div>
-  </header>
-  <div id="megaBg" class="mega-bg" onclick="closeMega()"></div>
-  <div id="busy" class="busy">⏳ กำลังทำงาน...</div>
+const FINE_PER_DAY = 5;  // ค่าปรับต่อวัน (บาท)
+const LOAN_DAYS = 7;     // ยืมได้กี่วัน
 
-  <main class="wrap">
-    <!-- หน้าหลัก -->
-    <div id="mainView">
-      <section id="bookSection">
-        <h2>🔎 รายการหนังสือ</h2>
-        <div id="filterInfo"></div>
-        <input id="search" placeholder="ค้นหาชื่อหนังสือ/ผู้แต่ง" oninput="renderMain()">
-        <div class="scroll">
-          <table>
-            <thead><tr><th>ปก</th><th>ชื่อ / ผู้แต่ง</th><th>หมวดหมู่</th><th>คงเหลือ</th><th>จัดการ</th></tr></thead>
-            <tbody id="bookTable"></tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+// คอลัมน์ของแท็บ Books (เพิ่มใหม่: subtitle, publisher, publisherLogo, edition)
+const BOOK_COLS = ['id', 'title', 'subtitle', 'author', 'cat', 'sub', 'cover',
+                   'publisher', 'publisherLogo', 'edition', 'qty'];
 
-    <!-- โปรไฟล์ -->
-    <div id="profileView" style="display:none">
-      <section>
-        <h2>👤 โปรไฟล์ของฉัน</h2>
-        <div id="profileInfo"></div>
-      </section>
-      <section>
-        <h2>🕮 รายการที่กำลังยืม</h2>
-        <div class="scroll">
-          <table>
-            <thead><tr><th>หนังสือ</th><th>วันที่ยืม</th><th>กำหนดคืน</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
-            <tbody id="profileLoans"></tbody>
-          </table>
-        </div>
-      </section>
-      <section>
-        <h2>🕘 ประวัติการยืม</h2>
-        <div class="scroll">
-          <table>
-            <thead><tr><th>หนังสือ</th><th>วันที่ยืม</th><th>วันที่คืน</th><th>ค่าปรับ</th></tr></thead>
-            <tbody id="profileHistory"></tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+// รันครั้งเดียว: สร้างแท็บ/หัวตาราง และเพิ่มคอลัมน์ใหม่ให้ชีตเดิม (ไม่ลบข้อมูลเก่า)
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const defs = {
+    Books: BOOK_COLS,
+    Loans: ['id', 'bookId', 'username', 'member', 'borrowDate', 'due', 'returnDate'],
+    Users: ['username', 'name', 'passHash', 'role'],
+  };
+  for (const n in defs) {
+    const s = ss.getSheetByName(n) || ss.insertSheet(n);
+    if (s.getLastRow() === 0) {
+      s.appendRow(defs[n]);
+    } else {
+      // ชีตเดิม: เติมหัวตารางที่ยังขาดไว้ท้ายแถว
+      const head = s.getRange(1, 1, 1, s.getLastColumn()).getValues()[0].map(x => String(x).trim());
+      defs[n].filter(h => head.indexOf(h) < 0).forEach(h => {
+        s.getRange(1, s.getLastColumn() + 1).setValue(h);
+      });
+    }
+    s.setFrozenRows(1);
+  }
+  const b = ss.getSheetByName('Books');
+  if (b.getLastRow() === 1) {
+    saveBook({ book: { title: 'คู่มือเปิดร้านค้าออนไลน์', subtitle: 'ตัวอย่างชื่อรอง', author: 'ตัวอย่าง ผู้แต่ง',
+      cat: 'ecom', sub: 'platform', publisher: 'สำนักพิมพ์ตัวอย่าง', edition: '1', qty: 3 } });
+  }
+}
 
-    <!-- แอดมิน -->
-    <div id="adminView" style="display:none">
-      <section>
-        <h2>⚙️ จัดการระบบ (ผู้ดูแล)</h2>
-        <div id="stats" class="stats"></div>
-        <div id="adminTabs" class="subtabs"></div>
-        <div id="adminBody"></div>
-      </section>
-    </div>
-  </main>
+function sh(n) { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(n); }
 
-  <!-- ล็อกอิน / สมัครสมาชิก -->
-  <div id="authModal" class="modal-bg" onclick="if(event.target===this)closeAuth()">
-    <div class="modal">
-      <h2 id="authTitle">เข้าสู่ระบบ</h2>
-      <input id="aUser" placeholder="ชื่อผู้ใช้ (username)" autocapitalize="none" autocomplete="off">
-      <input id="aPass" type="password" placeholder="รหัสผ่าน" autocapitalize="none" autocomplete="off">
-      <input id="aPass2" type="password" placeholder="ยืนยันรหัสผ่านอีกครั้ง" autocapitalize="none" autocomplete="off">
-      <label><input type="checkbox" id="showPass" style="width:auto" onchange="togglePass()"> แสดงรหัสผ่าน</label>
-      <button id="authSubmit" onclick="submitAuth()">ตกลง</button>
-      <button class="danger" onclick="closeAuth()">ยกเลิก</button>
-      <p class="switch"><a href="#" id="authSwitch" onclick="toggleAuth();return false;"></a></p>
-    </div>
-  </div>
+function rows(n) {
+  const v = sh(n).getDataRange().getValues();
+  const h = v.shift().map(x => String(x).trim());
+  return v.map((r, i) => {
+    const o = { _row: i + 2 };
+    h.forEach((k, j) => { o[k] = r[j] instanceof Date ? r[j].toISOString() : r[j]; });
+    return o;
+  });
+}
 
-  <!-- ฟอร์มหนังสือ (แอดมิน) -->
-  <div id="bookModal" class="modal-bg" onclick="if(event.target===this)closeBookForm()">
-    <div class="modal">
-      <h2 id="bookFormTitle">เพิ่มหนังสือ</h2>
-      <input type="hidden" id="bId">
-      <input id="bTitle" placeholder="ชื่อหนังสือ">
-      <input id="bAuthor" placeholder="ผู้แต่ง">
-      <select id="bCat" onchange="fillSubs(this.value)"></select>
-      <select id="bSub"></select>
-      <input id="bCover" placeholder="ลิงก์รูปปก (ไม่ใส่ก็ได้)">
-      <input id="bQty" type="number" min="0" placeholder="จำนวนเล่มทั้งหมด">
-      <button onclick="saveBookForm()">บันทึก</button>
-      <button class="danger" onclick="closeBookForm()">ยกเลิก</button>
-    </div>
-  </div>
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  let res;
+  try {
+    lock.waitLock(15000);
+    res = handle(JSON.parse(e.postData.contents));
+  } catch (err) {
+    res = { error: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+  return ContentService.createTextOutput(JSON.stringify(res))
+    .setMimeType(ContentService.MimeType.JSON);
+}
 
-  <script src="app.js"></script>
-</body>
-</html>
+function handle(d) {
+  if (d.action === 'register') return register(d);
+  if (d.action === 'list') return list(d);
+  const u = auth(d);
+  switch (d.action) {
+    case 'login': return { user: u };
+    case 'borrow': return borrow(d, u);
+    case 'return': return giveBack(d, u);
+    case 'saveBook': needAdmin(u); return saveBook(d);
+    case 'deleteBook': needAdmin(u); return deleteBook(d);
+    case 'setRole': needAdmin(u); return setRole(d);
+  }
+  throw new Error('ไม่รู้จักคำสั่ง');
+}
+
+function auth(d) {
+  const un = String(d.username || '').trim().toLowerCase();
+  const u = rows('Users').find(x => String(x.username).trim() === un);
+  if (!u || String(u.passHash).trim() !== String(d.passHash).trim()) {
+    throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+  }
+  return { username: String(u.username).trim(), name: u.name, role: String(u.role || 'member').trim() };
+}
+
+function needAdmin(u) {
+  if (u.role !== 'admin') throw new Error('ต้องเป็นผู้ดูแลระบบเท่านั้น');
+}
+
+function register(d) {
+  const un = String(d.username || '').trim().toLowerCase();
+  const name = String(d.name || un).trim();
+  if (un.length < 3 || !d.passHash) throw new Error('ข้อมูลไม่ครบ');
+  const users = rows('Users');
+  if (users.some(x => String(x.username).trim() === un)) throw new Error('ชื่อผู้ใช้นี้ถูกใช้แล้ว');
+  const role = users.length === 0 ? 'admin' : 'member'; // คนแรกที่สมัครเป็นแอดมิน
+  sh('Users').appendRow([un, name, String(d.passHash), role]);
+  return { user: { username: un, name: name, role } };
+}
+
+function list(d) {
+  let u = null;
+  try { if (d.username) u = auth(d); } catch (e) {}
+  const loans = rows('Loans');
+  const open = loans.filter(l => !l.returnDate);
+  const books = rows('Books').filter(b => b.id !== '').map(b => {
+    const qty = Number(b.qty) || 0;
+    const used = open.filter(l => String(l.bookId) === String(b.id)).length;
+    return { id: b.id, title: b.title, subtitle: b.subtitle || '', author: b.author,
+             cat: b.cat, sub: b.sub, cover: b.cover,
+             publisher: b.publisher || '', publisherLogo: b.publisherLogo || '',
+             edition: b.edition === undefined ? '' : String(b.edition),
+             qty, available: Math.max(0, qty - used) };
+  });
+  const admin = u && u.role === 'admin';
+  const res = {
+    books, user: u, finePerDay: FINE_PER_DAY,
+    loans: admin ? loans : loans.filter(l => u && String(l.username) === u.username),
+  };
+  if (admin) {
+    res.users = rows('Users').map(x => ({ username: x.username, name: x.name, role: x.role }));
+  }
+  return res;
+}
+
+function borrow(d, u) {
+  const book = rows('Books').find(b => String(b.id) === String(d.bookId));
+  if (!book) throw new Error('ไม่พบหนังสือ');
+  const open = rows('Loans').filter(l => !l.returnDate && String(l.bookId) === String(book.id));
+  if (open.length >= (Number(book.qty) || 0)) throw new Error('หนังสือเล่มนี้ถูกยืมหมดแล้ว');
+  if (open.some(l => String(l.username) === u.username)) throw new Error('คุณยืมเล่มนี้อยู่แล้ว');
+  const now = new Date();
+  const due = new Date(now.getTime() + LOAN_DAYS * 86400000);
+  sh('Loans').appendRow(['L' + Utilities.getUuid().slice(0, 7), book.id, u.username, u.name, now, due, '']);
+  return { ok: true };
+}
+
+function giveBack(d, u) {
+  const l = rows('Loans').find(x => String(x.id) === String(d.loanId) && !x.returnDate);
+  if (!l) throw new Error('ไม่พบรายการยืม');
+  if (String(l.username) !== u.username && u.role !== 'admin') {
+    throw new Error('คืนได้เฉพาะเล่มที่คุณยืม');
+  }
+  sh('Loans').getRange(l._row, 7).setValue(new Date());
+  const late = Math.max(0, Math.floor((new Date() - new Date(l.due)) / 86400000));
+  return { ok: true, lateDays: late, fine: late * FINE_PER_DAY };
+}
+
+// บันทึกตามชื่อหัวตาราง ไม่ผูกกับลำดับคอลัมน์ (คอลัมน์เรียงไม่เหมือนกันก็ใช้ได้)
+function saveBook(d) {
+  const b = d.book;
+  if (!b || !b.title) throw new Error('กรุณาใส่ชื่อหนังสือ');
+  const vals = {
+    title: b.title, subtitle: b.subtitle || '', author: b.author || '',
+    cat: b.cat || '', sub: b.sub || '', cover: b.cover || '',
+    publisher: b.publisher || '', publisherLogo: b.publisherLogo || '',
+    edition: b.edition || '', qty: Math.max(0, Number(b.qty) || 0),
+  };
+  const s = sh('Books');
+  const head = s.getRange(1, 1, 1, s.getLastColumn()).getValues()[0].map(x => String(x).trim());
+  BOOK_COLS.forEach(c => { if (head.indexOf(c) < 0) throw new Error('แท็บ Books ขาดคอลัมน์ ' + c + ' (รัน setup ก่อน)'); });
+  const all = rows('Books');
+  const found = b.id && all.find(x => String(x.id) === String(b.id));
+  if (found) {
+    head.forEach((h, j) => {
+      if (h in vals) s.getRange(found._row, j + 1).setValue(vals[h]);
+    });
+  } else {
+    const id = all.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1;
+    s.appendRow(head.map(h => h === 'id' ? id : (h in vals ? vals[h] : '')));
+  }
+  return { ok: true };
+}
+
+function deleteBook(d) {
+  const busy = rows('Loans').some(l => !l.returnDate && String(l.bookId) === String(d.bookId));
+  if (busy) throw new Error('มีคนยืมเล่มนี้อยู่ ลบไม่ได้');
+  const b = rows('Books').find(x => String(x.id) === String(d.bookId));
+  if (b) sh('Books').deleteRow(b._row);
+  return { ok: true };
+}
+
+function setRole(d) {
+  if (d.target === d.username) throw new Error('เปลี่ยนสิทธิ์ของตัวเองไม่ได้');
+  const t = rows('Users').find(x => String(x.username).trim() === String(d.target));
+  if (!t) throw new Error('ไม่พบสมาชิก');
+  sh('Users').getRange(t._row, 4).setValue(d.role === 'admin' ? 'admin' : 'member');
+  return { ok: true };
+}
